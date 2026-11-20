@@ -133,7 +133,7 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
 .panel .close{position:absolute;top:7px;right:7px;width:44px;height:44px;padding:0;font-size:17px;line-height:44px;color:var(--mute);background:none}
 .panel .close:hover{color:var(--fg)}
 .panel .credit{margin:14px 0 0;padding-top:10px;border-top:1px solid #161616;font:italic 400 12.5px/1.4 var(--serif);color:#8e8e8e}
-.fallback{position:fixed;inset:0;display:none;place-items:center;color:var(--dim);font-size:13px;line-height:1.6;padding:32px 16px;text-align:center;pointer-events:none}
+.fallback{position:fixed;inset:0;display:none;place-items:center;color:var(--dim);font-size:13px;line-height:1.6;padding:32px 16px;text-align:center;pointer-events:none}.fallback{z-index:50;background:#000 url(og.png) center 42%/contain no-repeat;place-items:end center;padding-bottom:max(28px,7vh);text-shadow:0 0 12px #000,0 0 4px #000}
 .nogl .dock,.nogl .read,.nogl #labels{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){
@@ -248,7 +248,7 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
 <div class="fallback" id="fallback">This piece needs WebGL, which this browser has turned off.</div>
 
 <script src="words-data.js" defer></script>
-<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js" defer></script>
+<script src="vendor/three.min.js" defer></script>
 <script>
 // The data and three.js are deferred so the words above paint first; both have run by DOMContentLoaded.
 document.addEventListener("DOMContentLoaded", () => {
@@ -356,11 +356,11 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------------------------------------------------------------- three.js scene
-// The text above works without three.js; the 3D view does not. If three.js did not arrive from
-// its CDN, or WebGL is off, say so quietly and keep the header and How it works.
+// The text above works without three.js; the 3D view does not. If three.js did not arrive,
+// or WebGL is off, say so quietly and keep the header and How it works.
 const canvas = $('stage');
 function fail(text) { $('fallback').textContent = text; $('fallback').style.display = 'grid'; canvas.style.display = 'none'; document.body.classList.add('nogl'); }
-if (typeof THREE === 'undefined') { fail('The 3D view could not load: three.js, fetched from a CDN, did not arrive. Reloading may help.'); return; }
+if (typeof THREE === 'undefined') { fail('The 3D view could not load: three.js did not arrive. Reloading may help.'); return; }
 const ACCENT = new THREE.Color(0xb9a5ff);
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false }); }

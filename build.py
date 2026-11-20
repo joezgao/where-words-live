@@ -1,5 +1,5 @@
 """index.src.html + train/data.json + train/probes.json -> index.html + words-data.js (the page, and its data
-loaded deferred; three.js still loads from cdn.jsdelivr.net, and the page says so quietly if it does not).
+loaded deferred; three.js loads from vendor/three.min.js; without WebGL the page shows og.png as a still).
 Numbers in the static text are filled from train/summary.json, never typed by hand. The few
 sentences written by hand about the results are checked against summary.json below, so a
 retrain that changes them stops the build instead of shipping stale prose."""
