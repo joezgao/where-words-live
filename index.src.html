@@ -140,11 +140,12 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
   .read{width:230px}
 }
 @media (max-width:720px){
-  header{padding:18px 16px 0;flex-direction:column;gap:4px}
+  /* the cloud fades out under the title block, so no dot sits behind the text */
+  header{padding:18px 16px 24px;flex-direction:column;gap:4px;background:linear-gradient(to bottom,var(--bg),var(--bg) calc(100% - 24px),transparent)}
   h1{font-size:25px;margin-bottom:8px}
   .caption{font-size:12.5px;line-height:1.55;max-width:none}
   .caption .wide{display:none}
-  .meta{text-align:left;white-space:normal;font-size:10.5px;display:flex;gap:0 12px;flex-wrap:wrap;align-items:baseline}
+  .meta{text-align:left;white-space:normal;font-size:11px;display:flex;gap:0 12px;flex-wrap:wrap;align-items:baseline}
   .meta .wide{display:none}
   #meta{display:contents}
   .made{margin-top:0}
@@ -170,7 +171,7 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
   .find input{padding:10px 14px;font-size:16px}
   .chips .lbl{display:none}
   .chip{padding:8px 9px}
-  .lab{font-size:10px}
+  .lab{font-size:11px}
   .panel{top:auto;bottom:max(16px,env(safe-area-inset-bottom));right:max(16px,env(safe-area-inset-right));max-height:min(78%,calc(100% - 32px))}
 }
 @media (max-width:360px){
@@ -483,6 +484,7 @@ function measureBlocked() {
     const r = e.getBoundingClientRect();
     if (r.width > 0 && r.height > 0) blocked.push([r.left - 4, r.top - 3, r.width + 8, r.height + 6]);
   }
+  if (mobile) { const r = document.querySelector('header').getBoundingClientRect(); blocked.push([0, 0, vw, r.bottom]); }   // incl. the fade under it
   const dock = document.querySelector('.dock');
   if (dock) document.documentElement.style.setProperty('--dock-h', dock.getBoundingClientRect().height + 'px');
 }
@@ -499,7 +501,8 @@ function drawLabels() {
     const spots = [[x + g, y - h / 2], [x - g - w, y - h / 2], [x - w / 2, y - h - g + 2], [x - w / 2, y + g - 2],
       [x + g - 2, y - h - 2], [x - g - w + 2, y - h - 2], [x + g - 2, y + 2], [x - g - w + 2, y + 2],
       [x + g, y - h * 1.5 - 4], [x - g - w, y - h * 1.5 - 4], [x + g, y + h / 2 + 4], [x - g - w, y + h / 2 + 4]];
-    const cand = spots.map(([sx, sy]) => [Math.max(4, Math.min(vw - w - 4, sx)), sy, w, h]).filter(free);
+    const m = mobile ? 14 : 4;   // keep labels >= 12px off the screen edge on phones (measured widths run ~2px short)
+    const cand = spots.map(([sx, sy]) => [Math.max(m, Math.min(vw - w - m, sx)), sy, w, h]).filter(free);
     let box = cand.find((b) => !boxes.some((o) => near(b, o))) || null;
     if (!box) {   // no clean spot: landmarks are dropped; the chosen word and neighbours take the least-covered spot
       if (kind === '' || !cand.length) continue;
