@@ -15,6 +15,7 @@ Open `index.html` in a recent browser. Keep `words-data.js` next to it: the page
 - **The points.** Each point is one word's input vector, unit-normalised and projected to 3D with **PCA**, which is linear. The three axes keep only **26.2%** of the variance (11.0%, 7.8%, 7.4%), so distances in the 3D view are heavily distorted. PCA axis signs are arbitrary; `export.py` fixes them by rule (each axis's long tail points the + way), which changes no distance or number.
 - **The neighbours.** Neighbours are computed in the browser with **cosine similarity in the full 48 dimensions**, never from the 3D positions. This is why some neighbour lines run long: words that are close in 48-d can land far apart in the 3D view.
 - **Point size** follows log frequency.
+- **The share card** (`og.png`) shows *king* and its ten nearest neighbours, each joined by a real line of the corpus where the two words sit within the 5-word training window (the shortest such line, verbatim). One neighbour, *dukedom*, never appears within five words of *king*: it is close only because it keeps the same company, so the card gives it a dotted line marked "no shared line". Directions on the card are a diagram, not map positions.
 - **What the PCA axes separate.** Four of the six axis ends lean toward one play each (Shrew/Measure, Coriolanus, Henry VI, Romeo and Juliet); two are mixed. The word lists come from the export (`summary.json` → `pca.ends`, 8 words per end); the play each group leans toward is computed (`*_group.play`), and the descriptions in brackets are a reading of the lists.
   - axis 1, low end: fare, pompey, petruchio, hic, gremio, biondello, troth, advise (names from The Taming of the Shrew and Measure for Measure; as a group, busiest in the Shrew)
   - axis 3, high end: tribunes, patricians, volsces, honours, weapons, tongues, lartius, wives (the Rome of Coriolanus)
@@ -141,6 +142,7 @@ Checked in headless Chromium with software WebGL (the Playwright check is not in
 - `train/log.json`, `train/summary.json`, `train/gradcheck.json`: the shipped run's outputs, so every number above can be checked without retraining.
 - `screenshots/`: *romeo* selected, and the phone layout
 - `loop/`: the loop video, its GIF and a poster
+- `og/`: the share card. `evidence.py` finds the lines (`python og/evidence.py king`, after the rebuild below), `card.html` draws them; serve the repo root, open `/og/card.html` at 1200×630 and screenshot it to `og.png`.
 
 ## Rebuild
 

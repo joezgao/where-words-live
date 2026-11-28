@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Share card v2 renderer. Serve the repo root, open /og/card.html at 1200x630 and screenshot the
+canvas to og.png. Every connector is a real corpus line from og/evidence.json (made by
+og/evidence.py); a neighbour with no line within the 5-word window gets a dotted connector marked "no shared line". -->
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;1,400&family=Inter:wght@400;500&display=block">
+<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<canvas id="c" width="1200" height="630"></canvas>
+<script type="module">
+const W = 1200, H = 630, CENTRE = new URLSearchParams(location.search).get('w') || 'king';
+const C = { bg: '#000', fg: '#efefef', dim: '#8b8b8b', faint: '#3b3b3b', accent: '#b9a5ff' };
+const SANS = 'Inter, Arial, sans-serif', SERIF = 'Lora, Georgia, serif';
+const ev = (await (await fetch('evidence.json')).json())[CENTRE];
+const data = await (await fetch('../train/data.json')).json();
+await document.fonts.load(`14px Inter`); await document.fonts.load(`italic 44px Lora`); await document.fonts.load(`500 14px Inter`);
+
+const cv = document.getElementById('c'), g = cv.getContext('2d');
+const dpr = devicePixelRatio || 1;
+cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
+g.scale(dpr, dpr);
+g.fillStyle = C.bg; g.fillRect(0, 0, W, H);
+
+// faint field: every word of the vocabulary at its 2-D map position (the page's PCA), as texture
+const raw = Uint8Array.from(atob(data.pos), ch => ch.charCodeAt(0));
+const f16 = new DataView(raw.buffer);
+const half = (o) => { const h = f16.getUint16(o, true), s = h >> 15 ? -1 : 1, e = (h >> 10) & 31, m = h & 1023;
+  return e === 0 ? s * m * 2 ** -24 : e === 31 ? NaN : s * (1 + m / 1024) * 2 ** (e - 15); };
+const n = data.words.length, dim = raw.length / 2 / n;
+const P = Array.from({ length: n }, (_, i) => [half((i * dim) * 2), half((i * dim + 1) * 2)]);
+const xs = P.map(p => p[0]), ys = P.map(p => p[1]);
+const [x0, x1, y0, y1] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
+let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (const [x, y] of P) {
+  g.fillStyle = `rgba(239,239,239,${0.12 + 0.16 * rnd()})`;
+  g.beginPath(); g.arc(40 + (x - x0) / (x1 - x0) * (W - 80), 30 + (y - y0) / (y1 - y0) * (H - 60), 0.9, 0, 7); g.fill();
+}
+
+// layout: the centre word in the middle; ten spokes. Longest lines take the most horizontal slots so
+// every line fits the card; directions are a diagram, not map positions.
+const cx = 600, cy = 322, R0 = 64, FS = 16;
+g.font = `${FS}px ${SANS}`;
+const items = ev.map(e => ({ ...e, len: e.line ? g.measureText(e.line).width : 120 }));
+const slots = [0, 20, -20, 40, -40, 180, 160, 200, 140, 220].map(d => d * Math.PI / 180);
+// slot room: distance from R0 to the card edge (minus margin) along each direction
+const room = (a) => { const dx = Math.cos(a), dy = Math.sin(a);
+  const tx = dx > 0 ? (W - 40 - cx) / dx : dx < 0 ? (40 - cx) / dx : 1e9;
+  const ty = dy > 0 ? (H - 66 - cy) / dy : dy < 0 ? (78 - cy) / dy : 1e9; return Math.min(tx, ty) - R0; };
+const order = [...items].sort((a, b) => b.len - a.len);
+const free = slots.map(a => ({ a, r: room(a) })).sort((p, q) => q.r - p.r);
+order.forEach((it, k) => { it.a = free[k].a; it.room = free[k].r; });
+
+const boxes = [];
+function spoke(it) {
+  const a = it.a, left = Math.cos(a) < 0;
+  g.save(); g.translate(cx, cy); g.rotate(a);
+  if (!it.line) {               // no evidence line: a plain thin connector, honestly empty
+    g.strokeStyle = C.dim; g.lineWidth = 1; g.setLineDash([2, 5]); g.beginPath(); g.moveTo(R0, 0); g.lineTo(R0 + 230, 0); g.stroke();
+    g.restore(); return;
+  }
+  // tokens of the line; the centre word in accent, the neighbour brighter, the rest dim
+  const parts = it.line.split(/(\s+)/);
+  const L = it.len; let x = left ? -(R0 + L) : R0;
+  if (left) g.rotate(Math.PI);  // keep the text reading left to right
+  for (const p of parts) {
+    const w = p.toLowerCase().replace(/[^a-z']/g, '').replace(/^'+|'+$/g, '');
+    g.font = (w === it.word || w === CENTRE) ? `500 ${FS}px ${SANS}` : `${FS}px ${SANS}`;
+    g.fillStyle = (w === CENTRE || w === it.word) ? C.fg : C.dim;
+    g.textBaseline = 'middle'; g.fillText(p, x, 0); x += g.measureText(p).width;
+  }
+  boxes.push({ a, r0: R0, r1: R0 + L });
+  g.restore();
+}
+function label() {}
+items.forEach(spoke);
+
+// centre word
+g.font = `italic 44px ${SERIF}`; g.fillStyle = C.accent; g.textAlign = 'center'; g.textBaseline = 'middle';
+g.fillText(CENTRE, cx, cy - 2);
+// plain-connector words get their label at the tip
+for (const it of items.filter(i => !i.line)) {
+  const tx = cx + Math.cos(it.a) * (R0 + 238), ty = cy + Math.sin(it.a) * (R0 + 238);
+  g.font = `500 ${FS}px ${SANS}`; g.fillStyle = C.fg; g.textAlign = Math.cos(it.a) < 0 ? 'right' : 'left';
+  g.fillText(it.word, tx, ty);
+  g.font = `14px ${SANS}`; g.fillStyle = C.dim; g.fillText('no shared line', tx, ty + 20);
+}
+// title and one quiet caption
+g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+g.font = `italic 30px ${SERIF}`; g.fillStyle = C.fg; g.fillText('Where words live', 56, 64);
+g.font = `20px ${SANS}`; g.fillStyle = C.dim;
+const none = items.filter(i => !i.line).map(i => i.word);
+const k = items.length - none.length, NUM = ['No','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten'];
+g.fillText(`${k === items.length ? 'The' : NUM[k] + ' of the'} ten nearest words to “${CENTRE}”, each with a real line of Shakespeare where both appear.`, 56, H - 34);
+
+// overlap check: spokes are rays from one centre, so two texts collide only if their angular gap
+// is too small for the text height at the inner radius
+let overlaps = 0;
+for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+  const d = Math.abs(Math.atan2(Math.sin(boxes[i].a - boxes[j].a), Math.cos(boxes[i].a - boxes[j].a)));
+  if (R0 * Math.sin(Math.min(d, Math.PI / 2)) < FS + 2) overlaps++;
+}
+window.CARD = { overlaps, fit: items.filter(i => i.line && i.len > i.room).map(i => i.word), none };
+document.title = 'ready';
+</script>

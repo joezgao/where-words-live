@@ -1,0 +1,54 @@
+{
+ "king": [
+  {
+   "word": "claim",
+   "cos": 0.76,
+   "line": "And, look, when I am king, claim thou of me"
+  },
+  {
+   "word": "lewis",
+   "cos": 0.75,
+   "line": "King Lewis and Lady Bona, hear me speak,"
+  },
+  {
+   "word": "dukedom",
+   "cos": 0.73,
+   "line": null
+  },
+  {
+   "word": "lawful",
+   "cos": 0.72,
+   "line": "An if he may, then am I lawful king;"
+  },
+  {
+   "word": "crown'd",
+   "cos": 0.72,
+   "line": "Hither to London, to be crown'd our king."
+  },
+  {
+   "word": "plantagenet",
+   "cos": 0.72,
+   "line": "Unless Plantagenet, Duke of York, be king,"
+  },
+  {
+   "word": "richard",
+   "cos": 0.71,
+   "line": "King Richard, he is in the mighty hold"
+  },
+  {
+   "word": "harry",
+   "cos": 0.7,
+   "line": "God save King Harry, unking'd Richard says,"
+  },
+  {
+   "word": "commands",
+   "cos": 0.7,
+   "line": "O, is it so? But why commands the king"
+  },
+  {
+   "word": "seated",
+   "cos": 0.7,
+   "line": "If he were seated as King Edward is."
+  }
+ ]
+}
