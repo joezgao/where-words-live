@@ -55,6 +55,8 @@ h1{font-family:var(--serif);font-weight:400;font-style:italic;font-size:30px;let
   border-radius:0;text-decoration:underline;text-decoration-color:#2e2e2e;text-underline-offset:3px;transition:color .25s}
 .made::after{content:"";position:absolute;inset:-13px -8px}
 .made:hover,.made[aria-expanded="true"]{color:var(--fg)}
+.made+.made{margin-left:16px}.made[aria-pressed="true"]{color:var(--fg)}
+body.nogl #night{display:none}
 
 /* the neighbour readout, bottom-left */
 .read{position:fixed;left:max(32px,env(safe-area-inset-left));bottom:max(26px,env(safe-area-inset-bottom));width:260px;z-index:2;pointer-events:none}
@@ -110,6 +112,11 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
 .lab.nb{color:#d6d6d6;font-size:11.5px}
 .lab.sel{font:italic 400 17px/1 var(--serif);color:var(--accent);letter-spacing:0}
 .lab.hov{color:var(--fg);font-size:12px}
+/* night city: words as warm lights, labels as small caps street names */
+body.night .lab{text-transform:uppercase;font-size:9px;letter-spacing:.16em;color:#9c8462}
+body.night .lab.nb{color:#f0d5a6;font-size:9.5px}
+body.night .lab.hov{color:#fff0d4;font-size:10px}
+body.night .lab.sel{text-transform:none;letter-spacing:0;font-size:17px;color:var(--accent)}
 
 .panel{position:fixed;top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:min(420px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;
   padding:22px 24px 20px;background:rgba(8,8,8,.94);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
@@ -217,7 +224,7 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
       <span class="wide">Pick a word to see its ten nearest neighbours. They are measured in all 48 dimensions; this 3D view is only a shadow, so some lines run long.</span>
     </p>
   </div>
-  <div class="meta"><div id="meta"><div>skip-gram, negative sampling</div><div><span>3,000</span> words, <span>48</span> dimensions</div><div><span>193,931</span> words of text, <span>15</span> passes</div><div><span class="wide">3D: PCA, keeps <span>26%</span> of the variance</span></div></div><button class="made" id="made" aria-expanded="false" aria-controls="panel">How it works</button></div>
+  <div class="meta"><div id="meta"><div>skip-gram, negative sampling</div><div><span>3,000</span> words, <span>48</span> dimensions</div><div><span>193,931</span> words of text, <span>15</span> passes</div><div><span class="wide">3D: PCA, keeps <span>26%</span> of the variance</span></div></div><button class="made" id="made" aria-expanded="false" aria-controls="panel">How it works</button><button class="made" id="night" type="button" aria-pressed="false">Night city</button></div>
 </header>
 
 <section class="read" id="read" aria-live="polite" aria-label="Nearest neighbours">
@@ -335,7 +342,7 @@ ${an.map((a) => `<tr><td>${esc(a.q[1])} − ${esc(a.q[0])} + ${esc(a.q[2])} → 
 <p>Tomas Mikolov, Ilya Sutskever, Kai Chen, Greg Corrado, Jeffrey Dean. <i>Distributed Representations of Words and Phrases and their Compositionality.</i> 2013. arXiv:1310.4546. (Negative sampling and the thinning of common words.)</p>
 <p>Text: tiny-shakespeare, from Andrej Karpathy's char-rnn. Drawn with three.js.</p>
 </div>
-<p class="keys"><kbd>/</kbd> find a word, drag to turn, scroll or pinch to zoom, <kbd>Esc</kbd> closes this</p>`;
+<p class="keys"><kbd>/</kbd> find a word, <kbd>N</kbd> night city, drag to turn, scroll or pinch to zoom, <kbd>Esc</kbd> closes this</p>`;
 
 // ---------------------------------------------------------------- panel
 const panel = $('panel'), made = $('made');
@@ -353,6 +360,7 @@ addEventListener('keydown', (e) => {
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
   if (e.key === '/') { if (document.body.classList.contains('nogl')) return; e.preventDefault(); $('q').focus(); $('q').select(); }
   else if (e.key.toLowerCase() === 'h') setPanel(!panel.classList.contains('on'));
+  else if (e.key.toLowerCase() === 'n' && !document.body.classList.contains('nogl')) $('night').click();
 });
 
 // ---------------------------------------------------------------- three.js scene
@@ -380,15 +388,18 @@ geo.setAttribute('size', new THREE.BufferAttribute(sizeA, 1));
 geo.setAttribute('state', new THREE.BufferAttribute(stateA, 1));
 const mat = new THREE.ShaderMaterial({
   transparent: true, depthWrite: false,
-  uniforms: { uScale: { value: 1 }, uAccent: { value: ACCENT }, uDim: { value: 0 }, uFocus: { value: new THREE.Vector3() } },
+  uniforms: { uScale: { value: 1 }, uAccent: { value: ACCENT }, uDim: { value: 0 }, uNight: { value: 0 }, uFocus: { value: new THREE.Vector3() } },
   vertexShader: `
     attribute float size; attribute float state;
-    uniform float uScale; uniform float uDim;
-    varying float vState; varying float vAlpha;
+    uniform float uScale; uniform float uDim; uniform float uNight;
+    varying float vState; varying float vAlpha; varying float vSize;
     void main(){
       vec4 mv = modelViewMatrix * vec4(position, 1.0);
       float boost = state > 1.5 ? 2.6 : (state > 0.5 ? 1.7 : 1.0);
+      // night: plain words get a wider sprite so their glow has room
+      if (state < 0.5) boost *= mix(1.0, 2.0, uNight);
       gl_PointSize = max(1.5, size * boost * uScale / -mv.z);
+      vSize = clamp((size - 0.8) / 1.7, 0.0, 1.0);
       gl_Position = projectionMatrix * mv;
       float depth = clamp((-mv.z - 5.0) / 14.0, 0.0, 1.0);
       vAlpha = mix(1.0, 0.42, depth);
@@ -396,9 +407,17 @@ const mat = new THREE.ShaderMaterial({
       vState = state;
     }`,
   fragmentShader: `
-    uniform vec3 uAccent; varying float vState; varying float vAlpha;
+    uniform vec3 uAccent; uniform float uNight; varying float vState; varying float vAlpha; varying float vSize;
     void main(){
       vec2 p = gl_PointCoord - 0.5; float r = length(p);
+      if (uNight > 0.5 && vState < 0.5) {
+        // a warm light: a hot core and a soft falloff; common words burn brighter and whiter, like a downtown
+        float g = smoothstep(0.5, 0.0, r); g *= g;
+        if (g <= 0.002) discard;
+        vec3 warm = mix(vec3(1.0, 0.55, 0.22), vec3(1.0, 0.88, 0.66), vSize);
+        gl_FragColor = vec4(warm, min(1.0, g * vAlpha * mix(0.7, 1.5, vSize)));
+        return;
+      }
       float a = smoothstep(0.5, 0.36, r);
       if (a <= 0.0) discard;
       vec3 grey = vec3(0.74);
@@ -514,6 +533,15 @@ function drawLabels() {
   }
   for (; k < labPool.length; k++) if (labPool[k]) labPool[k].style.transform = 'translate(-999px,-999px)';
 }
+// night city: one switch, off by default; ?night opens in it
+const nightBtn = $('night');
+function setNight(on) {
+  document.body.classList.toggle('night', on); nightBtn.setAttribute('aria-pressed', String(on));
+  mat.uniforms.uNight.value = on ? 1 : 0;
+  mat.blending = on ? THREE.AdditiveBlending : THREE.NormalBlending; mat.needsUpdate = true;
+  widths.clear(); dirty = true;
+}
+nightBtn.addEventListener('click', () => setNight(!document.body.classList.contains('night')));
 function rebuildShown() {
   const seen = new Set(); shown = [];
   if (sel >= 0) { shown.push([sel, 'sel']); seen.add(sel); for (const [j] of nbrs) { shown.push([j, 'nb']); seen.add(j); } }
@@ -685,6 +713,7 @@ addEventListener('resize', resize);
 resize();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { widths.clear(); measureBlocked(); dirty = true; });
 select(INDEX.has('king') ? INDEX.get('king') : 0, false);   // opens on the first pre-registered probe
+if (new URLSearchParams(location.search).has('night')) setNight(true);
 requestAnimationFrame(frame);
 
 window.__embed = {
