@@ -4,7 +4,7 @@ canvas to og.png. Every connector is a real corpus line from og/evidence.json (m
 og/evidence.py); a neighbour with no line within the 5-word window gets a dotted connector marked "no shared line". -->
 <meta charset="utf-8">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;1,400&family=Inter:wght@400;500&display=block">
-<style>html,body{margin:0;background:#000}canvas{display:block}</style>
+<style>html,body{margin:0;background:#000}canvas{display:block} /* token-ok: renders the share card image, not a page visitors see */</style>
 <canvas id="c" width="1200" height="630"></canvas>
 <script type="module">
 const W = 1200, H = 630, CENTRE = new URLSearchParams(location.search).get('w') || 'king';
