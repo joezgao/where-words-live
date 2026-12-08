@@ -119,9 +119,10 @@ button{font:500 13px/1 var(--sans);letter-spacing:.02em;border:0;border-radius:9
 .lab.sel{font:italic 400 17px/1 var(--serif);color:var(--accent);letter-spacing:0}
 .lab.hov{color:var(--fg);font-size:12px}
 /* night city: words as warm lights, labels as small caps street names */
-body.night .lab{text-transform:uppercase;font-size:9px;letter-spacing:.16em;color:#9c8462}
-body.night .lab.nb{color:#f0d5a6;font-size:9.5px}
-body.night .lab.hov{color:#fff0d4;font-size:10px}
+body.night{--night-lab:#9c8462;--night-nb:#f0d5a6;--night-hov:#fff0d4}
+body.night .lab{text-transform:uppercase;font-size:9px;letter-spacing:.16em;color:var(--night-lab)}
+body.night .lab.nb{color:var(--night-nb);font-size:9.5px}
+body.night .lab.hov{color:var(--night-hov);font-size:10px}
 body.night .lab.sel{text-transform:none;letter-spacing:0;font-size:17px;color:var(--accent)}
 
 .panel{position:fixed;top:max(24px,env(safe-area-inset-top));right:max(24px,env(safe-area-inset-right));width:min(420px,calc(100% - 32px));max-height:calc(100% - 48px);overflow:auto;
@@ -146,7 +147,7 @@ body.night .lab.sel{text-transform:none;letter-spacing:0;font-size:17px;color:va
 .panel .close{position:absolute;top:7px;right:7px;width:44px;height:44px;padding:0;font-size:17px;line-height:44px;color:var(--mute);background:none}
 .panel .close:hover{color:var(--fg)}
 .panel .credit{margin:14px 0 0;padding-top:10px;border-top:1px solid #161616;font:italic 400 12.5px/1.4 var(--serif);color:#8e8e8e}
-.fallback{position:fixed;inset:0;display:none;place-items:center;color:var(--dim);font-size:13px;line-height:1.6;padding:32px 16px;text-align:center;pointer-events:none}.fallback{z-index:50;background:#000 url(og.png) center 42%/contain no-repeat;place-items:end center;padding-bottom:max(28px,7vh);text-shadow:0 0 12px #000,0 0 4px #000}
+.fallback{position:fixed;inset:0;display:none;place-items:center;color:var(--dim);font-size:13px;line-height:1.6;padding:32px 16px;text-align:center;pointer-events:none}.fallback{z-index:50;background:var(--bg) url(og.png) center 42%/contain no-repeat;place-items:end center;padding-bottom:max(28px,7vh);text-shadow:0 0 12px var(--bg),0 0 4px var(--bg)}
 .nogl .dock,.nogl .read,.nogl #labels{display:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 @media (max-width:1100px){
